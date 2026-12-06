@@ -537,15 +537,22 @@ async fn vpn_mode_waits_for_the_adapter() {
                 .await
                 .unwrap();
             wait_status(&engine, id, DownloadStatus::Blocked, 10).await;
-            assert!(
-                engine
-                    .get(id)
-                    .unwrap()
-                    .error
-                    .as_deref()
-                    .unwrap_or("")
-                    .contains("ldm-test-vpn0")
-            );
+            // It says "Checking your VPN or proxy…" until the first check is done, then
+            // names the missing adapter. On a slow machine that takes a moment.
+            let end = Instant::now() + Duration::from_secs(10);
+            loop {
+                let d = engine.get(id).unwrap();
+                assert_eq!(d.status, DownloadStatus::Blocked);
+                if d.error.as_deref().unwrap_or("").contains("ldm-test-vpn0") {
+                    break;
+                }
+                assert!(
+                    Instant::now() < end,
+                    "never named the adapter: {:?}",
+                    d.error
+                );
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
         }
         Err(e) => assert!(format!("{e:#}").contains("ldm-test-vpn0"), "{e:#}"),
     }
