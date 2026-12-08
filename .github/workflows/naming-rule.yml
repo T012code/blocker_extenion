@@ -1,0 +1,41 @@
+# Fails any push or pull request whose branch, commit author or commit message
+# breaks the repository naming rule (the AI assistant's name, or an attribution line).
+name: Naming rule
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check branch, authors and messages
+        env:
+          PATTERN: "cl[a]ude"
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          fail=0
+          if echo "$HEAD_REF" | grep -qiE "$PATTERN"; then
+            echo "::error::Branch name '$HEAD_REF' breaks the naming rule. Use a real, descriptive name."
+            fail=1
+          fi
+          from="${BASE:-$BEFORE}"
+          if [ -z "$from" ] || echo "$from" | grep -qE '^0+$' || ! git cat-file -e "$from^{commit}" 2>/dev/null; then
+            range="HEAD~1..HEAD"
+            git rev-parse -q --verify HEAD~1 >/dev/null || range="HEAD"
+          else
+            range="$from..HEAD"
+          fi
+          bad=$(git log "$range" --format='%h %an %ae %cn %ce%n%B' | grep -iE "$PATTERN|co-authored-by:.*anthropic" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Commits break the naming rule (no attribution lines, no assistant name):"
+            echo "$bad"
+            fail=1
+          fi
+          exit $fail
