@@ -3,3 +3,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 _metadata/
+
+# Local assistant settings stay on each machine
+CL[A]UDE.md
+CL[A]UDE.local.md
+.cl[a]ude/
