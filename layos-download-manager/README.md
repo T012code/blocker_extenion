@@ -10,14 +10,15 @@ A free download manager for Windows. It speeds up downloads by fetching each fil
 
 ### 1. The app
 
-Download the latest build from the repository's **Actions** tab: open the newest successful "Download manager (Windows)" run and download the `layos-download-manager-windows` artifact (a zip). Inside are:
+Download `LayosDownloadManager_x.y.z_Windows.zip` from the repository's **Releases** page (or the `layos-download-manager-windows` artifact of the newest successful "Download manager (Windows)" run in the **Actions** tab). Unzipped, it holds:
 
 | File | What it is |
 | --- | --- |
-| `Layó’s Download Manager_x.y.z_x64-setup.exe` | The installer |
-| `layos-download-manager-chromium-x.y.z.zip` | The extension for Chrome, Edge, Brave, Opera and Vivaldi |
-| `layos-download-manager-firefox-x.y.z.zip` | The extension for Firefox |
-| `layos-download-manager-chromium-store-x.y.z.zip` | For submitting to the Chrome Web Store / Edge Add-ons (not for installing by hand) |
+| `LayosDownloadManager_x.y.z_x64-setup.exe` | The installer |
+| `extensions/chromium/` | The extension for Chrome, Edge, Brave, Opera and Vivaldi |
+| `extensions/firefox/layos-download-manager.xpi` | The extension for Firefox |
+
+The release also has the installer on its own, and `layos-download-manager-chromium-store-x.y.z.zip` for submitting to the Chrome Web Store / Edge Add-ons (not for installing by hand).
 
 Run the installer. It installs for the current user, with no admin rights needed. It includes the app, the browser bridge, yt-dlp and ffmpeg, and registers the bridge with Chrome, Edge, Firefox, Opera, Brave and Vivaldi. Uninstalling (Settings → Apps) removes all of that, the magnet and `.torrent` associations, and the start-with-Windows entry.
 
@@ -34,8 +35,8 @@ Why not a .crx? On Windows, Chrome and Edge refuse a .crx that doesn't come from
 
 The same steps by hand, without the app's help:
 
-- **Chrome, Edge, Brave, Opera, Vivaldi:** unzip `layos-download-manager-chromium-x.y.z.zip` into a folder you'll keep (for example `Documents\Layó's Download Manager extension`). Open the browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions`, `vivaldi:extensions`), turn on **Developer mode**, click **Load unpacked**, and choose that folder. Don't delete the folder afterwards.
-- **Firefox:** Firefox only installs signed extensions permanently. Until it's signed on addons.mozilla.org, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and choose the zip (it stays until Firefox closes). Firefox Developer Edition and Nightly can install it permanently with `xpinstall.signatures.required` set to `false` in `about:config`.
+- **Chrome, Edge, Brave, Opera, Vivaldi:** copy the `extensions/chromium` folder from the zip to a place you'll keep (for example `Documents\Layó's Download Manager extension`). Open the browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, `opera://extensions`, `vivaldi:extensions`), turn on **Developer mode**, click **Load unpacked**, and choose that folder. Don't delete the folder afterwards.
+- **Firefox:** Firefox only installs signed extensions permanently. Until it's signed on addons.mozilla.org, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and choose `extensions/firefox/layos-download-manager.xpi` (it stays until Firefox closes). Firefox Developer Edition and Nightly can install it permanently with `xpinstall.signatures.required` set to `false` in `about:config`.
 
 Click the extension's toolbar button: it should say **Connected** (or **Ready** when the app isn't running yet; it starts when a download comes in). From then on, downloads in that browser go to the download manager.
 
