@@ -681,7 +681,9 @@ async function layoutAndWindowTests() {
   await page.click('.tab[data-tab="about"]');
   const about = await page.innerText('[data-panel="about"]');
   assert.match(about, /Layó's Download Manager/);
-  assert.match(about, /Version 1\.0\.0/);
+  // The app's own version (the test page's stand-in backend must report the same).
+  const { version } = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url)));
+  assert.ok(about.includes(`Version ${version}`), `About should say Version ${version}: ${about}`);
   assert.match(about, /Developed by Layó/);
   assert.match(about, /hello@layothedeveloper\.com/);
   assert.doesNotMatch(about, /yt-dlp|ffmpeg|installed|missing/i);
