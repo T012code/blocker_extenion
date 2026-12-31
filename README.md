@@ -9,7 +9,17 @@ It runs on Manifest V3 and uses the browser's built-in request filtering (`decla
 **Blocking**
 - Blocks requests to about 44,700 ad servers and 11,200 tracking and analytics domains
 - Hides the empty boxes and ad containers that stay on the page after an ad is blocked
-- Closes pop-up tabs that pages open to known ad networks
+- Removes sticky bottom banners and full-screen "vignette" ads (Google AdSense auto ads, Ezoic, Mediavine, Raptive, Freestar)
+
+**Pop-ups and click hijacking**
+
+Some sites (torrent and download sites especially) open an ad on every click, wherever you click, or send the page you're on to an ad. With this on, a click only opens what you clicked.
+- Blocks `window.open()` pop-ups fired by page-wide click listeners, including the trick of opening them from a hidden blank frame
+- Blocks scripted clicks on hidden links that lead to ad sites
+- Finds invisible full-page layers that catch your click, removes them and passes the click on to what you aimed at
+- Stops redirects to known pop-up ad networks, whether they open a new tab or take over the page you're on
+- Closes any ad tab that still gets through
+- Sign-in windows, share dialogs and links you actually click keep working
 - Optional: blocks social media widgets (like buttons, share bars, embedded feeds)
 - Optional: hides cookie consent banners from the common providers (OneTrust, Cookiebot, Quantcast, Didomi and others). It only hides them and never clicks "accept" for you.
 
@@ -83,6 +93,8 @@ Creates `dist/layos-advanced-blocker-<version>.zip`, which is what you upload to
 
 ```
 manifest.json          Extension manifest
+PRIVACY.md             Privacy policy (link to it from the store listing)
+store/listing.md       Store description, search terms and permission explanations
 src/background/        Service worker: applies settings, trusted sites, pop-up closing, warnings
 src/content/           Scripts and styles that run on web pages (ad hiding, YouTube, element picker)
 src/popup/             Toolbar pop-up
