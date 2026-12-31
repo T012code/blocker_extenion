@@ -64,3 +64,52 @@ div[aria-label="Ads"],
 [class^="bsa_"] {
   display: none !important;
 }
+
+/* Sticky "anchor" banners and full-screen "vignette" interstitials (Google AdSense auto ads,
+   Google Ad Manager and the large ad management networks). */
+ins.adsbygoogle[data-anchor-status],
+ins.adsbygoogle[data-anchor-shown],
+ins.adsbygoogle[data-vignette-loaded],
+ins.adsbygoogle[data-ad-format="autorelaxed"],
+.adsbygoogle-noablate,
+iframe[id^="aswift_"],
+iframe[name^="aswift_"],
+iframe[id^="google_ads_frame"],
+div[id^="google_ads_iframe_"],
+div[id^="gpt_unit_"],
+iframe[src*="googlesyndication.com"],
+iframe[src*="adnxs.com"],
+iframe[src*="criteo.com"],
+iframe[src*="pubmatic.com"],
+iframe[src*="rubiconproject.com"],
+iframe[src*="openx.net"],
+iframe[src*="taboola.com"],
+iframe[src*="outbrain.com"],
+#ezmob-wrapper,
+.ezmob-footer,
+.ezmob-footer-desktop,
+[id^="ezoic-pub-ad-placeholder"],
+.ezoic-floating-bottom,
+#mv-sticky-slot,
+.mv-sticky-slot,
+#mv-adhesion,
+.adthrive-footer,
+.adthrive-sticky-outstream,
+.adthrive-player-container,
+#fs-sticky-footer,
+.fs-sticky-footer,
+#freestar-video-parent,
+[id^="sticky-ad"],
+.sticky-ad,
+.sticky-ads,
+.ad-sticky,
+.adhesion-ad,
+.anchor-ad {
+  display: none !important;
+}
+
+/* An interstitial ad locks page scrolling while it shows. Give scrolling back. */
+html:has(ins.adsbygoogle[data-vignette-loaded="true"]),
+body:has(ins.adsbygoogle[data-vignette-loaded="true"]) {
+  overflow: auto !important;
+}
