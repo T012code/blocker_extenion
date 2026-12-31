@@ -8,6 +8,15 @@ try {
   url = null;
 }
 
+const isAd = new URLSearchParams(location.search).get('kind') === 'ad';
+if (isAd) {
+  document.title = "Ad blocked · Layo's Advanced Blocker";
+  document.body.dataset.kind = 'ad';
+  document.getElementById('title').textContent = 'Ad redirect blocked';
+  document.getElementById('reason').textContent =
+    "A page tried to send you to an ad. Layo's Advanced Blocker stopped it, so you stay where you meant to be.";
+}
+
 document.getElementById('host').textContent = url ? url.hostname : 'Unknown address';
 
 document.getElementById('back').addEventListener('click', () => {

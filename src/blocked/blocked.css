@@ -28,3 +28,6 @@ h1 { font-size: 24px; }
 .panel > p:not(.host) { color: var(--ink-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-2); }
 .small { font-size: 13px; color: var(--danger); }
+
+body[data-kind="ad"] .mark { color: var(--accent); }
+body[data-kind="ad"] .host { background: var(--accent-soft); }

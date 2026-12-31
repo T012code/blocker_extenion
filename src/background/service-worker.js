@@ -7,11 +7,13 @@ const BLOCKED_PAGE = chrome.runtime.getURL('src/blocked/blocked.html');
 // Dynamic rule IDs. Everything else (proceed-anyway exceptions) uses session rules.
 const RULE_SECURITY_WARNING = 1;
 const RULE_ALLOWLIST = 2;
+const RULE_AD_REDIRECT = 3;
 
 // Priorities: allowlist beats the security warning, which beats everything in the static lists.
 const PRIORITY_ALLOWLIST = 100;
 const PRIORITY_PROCEED = 90;
 const PRIORITY_WARNING = 50;
+const PRIORITY_AD_REDIRECT = 40;
 
 let popupDomains = null;
 let securityDomains = null;
@@ -96,6 +98,21 @@ async function applyDynamicRules(settings) {
     });
   }
 
+  if (settings.enabled && settings.popups) {
+    // Pages that exist only to show pop-up and redirect ads. Whether they open in a new tab
+    // or replace the page you were on, you get a short notice instead of the ad.
+    addRules.push({
+      id: RULE_AD_REDIRECT,
+      priority: PRIORITY_AD_REDIRECT,
+      action: { type: 'redirect', redirect: { regexSubstitution: `${BLOCKED_PAGE}?kind=ad#\\0` } },
+      condition: {
+        regexFilter: '^.+$',
+        requestDomains: [...(await getPopupDomains())],
+        resourceTypes: ['main_frame'],
+      },
+    });
+  }
+
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existing.map((r) => r.id),
@@ -126,9 +143,31 @@ async function applyContentScripts(settings) {
 
   if (settings.cosmetic) {
     scripts.push({ id: 'cosmetic', css: ['src/content/cosmetic.css'], ...everywhere });
+    scripts.push({
+      id: 'ad-cleanup',
+      js: ['src/content/ad-cleanup.js'],
+      matches: ['<all_urls>'],
+      excludeMatches,
+      runAt: 'document_idle',
+    });
   }
   if (settings.annoyances) {
     scripts.push({ id: 'annoyances', css: ['src/content/annoyances.css'], ...everywhere });
+  }
+  if (settings.popups) {
+    scripts.push({
+      id: 'click-guard-main',
+      js: ['src/content/click-guard-main.js'],
+      world: 'MAIN',
+      matchOriginAsFallback: true,
+      ...everywhere,
+    });
+    scripts.push({
+      id: 'click-guard',
+      js: ['src/content/click-guard.js'],
+      matchOriginAsFallback: true,
+      ...everywhere,
+    });
   }
   if (Object.keys(settings.customHides).length) {
     scripts.push({ id: 'custom-hides', js: ['src/content/custom-hides.js'], ...everywhere });
@@ -233,7 +272,33 @@ async function checkPopup(tabId, url) {
   }
   openedTabs.delete(tabId);
   chrome.tabs.remove(tabId).catch(() => {});
+  addHijacks(opened.sourceTabId, 1).catch(() => {});
 }
+
+// ------------------------------------------------------------------ hijack counter
+
+// Pop-ups and click hijacks stopped in each tab while it stays open.
+async function hijackCounts() {
+  const { hijacks } = await chrome.storage.session.get('hijacks');
+  return hijacks || {};
+}
+
+async function addHijacks(tabId, n) {
+  const counts = await hijackCounts();
+  counts[tabId] = (counts[tabId] || 0) + n;
+  await chrome.storage.session.set({ hijacks: counts });
+}
+
+async function clearHijacks(tabId) {
+  const counts = await hijackCounts();
+  if (!(tabId in counts)) return;
+  delete counts[tabId];
+  await chrome.storage.session.set({ hijacks: counts });
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  clearHijacks(tabId);
+});
 
 // ------------------------------------------------------------------ messages
 
@@ -277,7 +342,13 @@ const handlers = {
       allowlisted: isAllowlisted(settings, host),
       blocked: web ? await blockedCount(tabId) : null,
       hiddenCount: settings.customHides[host]?.length || 0,
+      hijacks: (await hijackCounts())[tabId] || 0,
     };
+  },
+
+  async hijackBlocked({ count }, sender) {
+    const n = Math.min(Math.max(Number(count) || 0, 0), 100);
+    if (sender.tab?.id != null && n) await addHijacks(sender.tab.id, n);
   },
 
   async toggleSite({ host, allow }) {

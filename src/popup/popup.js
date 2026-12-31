@@ -35,6 +35,9 @@ function renderSite(settings) {
   const button = $('toggle-site');
   const count = info?.blocked;
   $('count').textContent = count == null ? '–' : String(count);
+  const hijacks = info?.hijacks || 0;
+  $('hijacks').hidden = !hijacks;
+  $('hijacks').textContent = `${hijacks} ad ${hijacks === 1 ? 'pop-up' : 'pop-ups'} stopped in this tab`;
 
   if (!info?.web || !info.host) {
     site.dataset.state = 'unsupported';
