@@ -314,6 +314,64 @@ async fn downloads_from_a_magnet_link_with_pause_and_continue() {
     assert_eq!(std::fs::read(d.save_dir.join("film.mkv")).unwrap(), content);
 }
 
+/// As in the app: Pause, then Stop, each followed by Continue from a thread outside the
+/// engine (the window's own), with the torrent session closing while it waits. The
+/// torrent picks up where it was each time and finishes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn pause_and_stop_then_continue_from_the_window_finishes() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("seed");
+    std::fs::create_dir_all(&src).unwrap();
+    let content = data(24 * 1024 * 1024, 5);
+    std::fs::write(src.join("show.mkv"), &content).unwrap();
+    let seeder = seed(&src.join("show.mkv"), Some(1024 * 1024)).await;
+
+    let engine = Engine::open(EngineConfig::new(dir.path().join("Downloads"))).unwrap();
+    let mut opts = TorrentOptions::new(dir.path().join("ldm-data"));
+    opts.dht = false;
+    opts.upnp = false;
+    opts.seed_ratio = 0.0;
+    opts.extra_peers = vec![seeder.addr];
+    opts.privacy = Privacy {
+        mode: PrivacyMode::Standard,
+        require_protection: false,
+        ..Default::default()
+    };
+    let lazy = LazyTorrents::with_idle(opts, Duration::from_millis(300));
+    engine.set_runner("torrent", lazy.clone());
+    let id = engine
+        .add(add_magnet(&seeder.hash, "show.mkv"))
+        .await
+        .unwrap();
+
+    let continue_from_window = |engine: &Engine| {
+        let outside = engine.clone();
+        std::thread::spawn(move || outside.start(id))
+            .join()
+            .expect("Continue must not crash the app")
+            .unwrap();
+    };
+
+    // Pause, let the session close, continue.
+    wait_bytes(&engine, id, 256 * 1024).await;
+    engine.pause(id).await.unwrap();
+    assert_eq!(engine.get(id).unwrap().status, DownloadStatus::Paused);
+    let paused_at = engine.get(id).unwrap().downloaded;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert!(!lazy.is_running().await, "the session closed meanwhile");
+    continue_from_window(&engine);
+    wait_bytes(&engine, id, paused_at + 256 * 1024).await;
+
+    // Stop, continue.
+    engine.stop(id).await.unwrap();
+    assert_eq!(engine.get(id).unwrap().status, DownloadStatus::Stopped);
+    continue_from_window(&engine);
+
+    wait_status(&engine, id, DownloadStatus::Completed, 90).await;
+    let d = engine.get(id).unwrap();
+    assert_eq!(std::fs::read(d.save_dir.join("show.mkv")).unwrap(), content);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn multi_file_torrent_gets_its_own_folder() {
     let dir = tempfile::tempdir().unwrap();

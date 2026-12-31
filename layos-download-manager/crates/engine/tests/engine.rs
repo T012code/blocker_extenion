@@ -347,6 +347,45 @@ async fn stop_keeps_what_it_has_and_only_continue_restarts_it() {
     assert_eq!(engine.get(id).unwrap().status, DownloadStatus::Completed);
 }
 
+/// The app's window asks for Continue from its own main thread, which isn't one of the
+/// engine's. Starting a download from there must work, not crash the app.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn continue_works_from_a_thread_outside_the_engine() {
+    let data = test_data(3 * MB);
+    let server = TestServer::start(
+        data.clone(),
+        ServerOptions {
+            throttle: Some(400_000),
+            ..Default::default()
+        },
+    )
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let engine = Engine::open(config(dir.path())).unwrap();
+    let id = engine
+        .add(new_download(server.url("/f.bin")))
+        .await
+        .unwrap();
+    wait_bytes(&engine, id, 600_000).await;
+    engine.pause(id).await.unwrap();
+    assert_eq!(engine.get(id).unwrap().status, DownloadStatus::Paused);
+
+    server.set_options(|o| o.throttle = None);
+    let outside = engine.clone();
+    std::thread::spawn(move || outside.start(id))
+        .join()
+        .expect("starting from another thread must not panic")
+        .unwrap();
+    let d = wait_status(
+        &engine,
+        id,
+        DownloadStatus::Completed,
+        Duration::from_secs(30),
+    )
+    .await;
+    assert_eq!(read(&d), data);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn survives_an_app_restart() {
     let data = test_data(2 * MB);

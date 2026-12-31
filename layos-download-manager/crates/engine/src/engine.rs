@@ -113,6 +113,9 @@ pub(crate) struct Inner {
     pub(crate) events: broadcast::Sender<Event>,
     /// Held while picking a free file name and creating the part file.
     naming: tokio::sync::Mutex<()>,
+    /// The runtime the engine was opened on. Downloads are started on it, so starting
+    /// one also works from a thread outside it (such as a window's main thread).
+    runtime: Option<tokio::runtime::Handle>,
 }
 
 struct Running {
@@ -172,6 +175,7 @@ impl Engine {
                 runners: Mutex::new(HashMap::new()),
                 events,
                 naming: tokio::sync::Mutex::new(()),
+                runtime: tokio::runtime::Handle::try_current().ok(),
             }),
         })
     }
@@ -365,7 +369,7 @@ impl Engine {
             },
             None => None,
         };
-        tokio::spawn(async move {
+        let task = async move {
             let result = match runner {
                 Some(runner) => run_with(&inner, id, runner, cancel.clone()).await,
                 None => drive(&inner, id, &cancel, limiter, sections).await,
@@ -396,7 +400,11 @@ impl Engine {
                 });
             }
             let _ = done_tx.send(true);
-        });
+        };
+        match self.inner.runtime.as_ref() {
+            Some(rt) => drop(rt.spawn(task)),
+            None => drop(tokio::spawn(task)),
+        }
         Ok(())
     }
 

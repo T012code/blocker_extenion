@@ -168,7 +168,7 @@ pub async fn stop(state: S<'_>, ids: Vec<i64>) -> R<()> {
 }
 
 #[tauri::command]
-pub fn resume(state: S, ids: Vec<i64>) -> R<()> {
+pub async fn resume(state: S<'_>, ids: Vec<i64>) -> R<()> {
     for id in ids {
         state.engine.start(id).map_err(err)?;
     }
@@ -182,7 +182,7 @@ pub async fn pause_all(state: S<'_>) -> R<()> {
 }
 
 #[tauri::command]
-pub fn resume_all(state: S) -> R<()> {
+pub async fn resume_all(state: S<'_>) -> R<()> {
     for d in state.engine.list() {
         if matches!(
             d.status,
@@ -203,12 +203,12 @@ pub async fn remove(state: S<'_>, ids: Vec<i64>, delete_files: bool) -> R<()> {
 }
 
 #[tauri::command]
-pub fn set_connections(state: S, id: i64, connections: u8) -> R<u8> {
+pub async fn set_connections(state: S<'_>, id: i64, connections: u8) -> R<u8> {
     state.engine.set_connections(id, connections).map_err(err)
 }
 
 #[tauri::command]
-pub fn set_speed_limit(state: S, id: i64, bytes_per_sec: u64) -> R<()> {
+pub async fn set_speed_limit(state: S<'_>, id: i64, bytes_per_sec: u64) -> R<()> {
     state.engine.set_speed_limit(id, bytes_per_sec).map_err(err)
 }
 
@@ -409,12 +409,12 @@ pub fn queue_create(state: S, name: String, max_active: u8) -> Queue {
 }
 
 #[tauri::command]
-pub fn queue_update(state: S, id: i64, name: Option<String>, max_active: Option<u8>) -> R<Queue> {
+pub async fn queue_update(state: S<'_>, id: i64, name: Option<String>, max_active: Option<u8>) -> R<Queue> {
     state.queues.update(id, name.as_deref(), max_active)
 }
 
 #[tauri::command]
-pub fn queue_start(state: S, id: i64) -> R<()> {
+pub async fn queue_start(state: S<'_>, id: i64) -> R<()> {
     state.queues.start_queue(id)
 }
 
@@ -439,7 +439,7 @@ pub async fn queue_delete(
 
 /// Moves downloads into a queue, or out of any queue with `None`.
 #[tauri::command]
-pub fn set_queue(state: S, ids: Vec<i64>, queue_id: Option<i64>) -> R<()> {
+pub async fn set_queue(state: S<'_>, ids: Vec<i64>, queue_id: Option<i64>) -> R<()> {
     state.queues.assign(&ids, queue_id)
 }
 
@@ -450,7 +450,7 @@ use ldm_service::queues::Schedule;
 
 /// Sets (or clears, with `None`) when a queue starts and stops by itself.
 #[tauri::command]
-pub fn queue_schedule(state: S, id: i64, schedule: Option<Schedule>) -> R<Queue> {
+pub async fn queue_schedule(state: S<'_>, id: i64, schedule: Option<Schedule>) -> R<Queue> {
     state.queues.set_schedule(id, schedule)
 }
 
